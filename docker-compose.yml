@@ -1,0 +1,38 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: freight_tracking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"  # Management UI: http://localhost:15672 (guest/guest)
+
+  worker:
+    build: .
+    command: celery -A config worker --loglevel=info
+    env_file: .env
+    depends_on:
+      - db
+      - rabbitmq
+
+  beat:
+    build: .
+    command: celery -A config beat --loglevel=info
+    env_file: .env
+    depends_on:
+      - db
+      - rabbitmq
+
+volumes:
+  postgres_data:
